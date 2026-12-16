@@ -62,7 +62,7 @@ function submitReport(e){
     "Reason: "+reason,
     notes?("Notes: "+notes):"",
     "","Sent from choosecanuck.ca"].filter(Boolean).join("\n");
-  var mailto="mailto:dmekilok@mac.com?subject="+encodeURIComponent("ChooseCanuck report: "+name)+"&body="+encodeURIComponent(body);
+  var mailto="mailto:listings@mekilok.com?subject="+encodeURIComponent("ChooseCanuck report: "+name)+"&body="+encodeURIComponent(body);
   document.getElementById("reportStatus").textContent="Opening your email to send the report…";
   window.location.href=mailto;
   setTimeout(closeReport, 600);
@@ -512,7 +512,7 @@ function generateSubmission(){
   if(tags.length) lines.push("Tags: "+tags.join(", "));
   lines.push(""); lines.push("Sent from choosecanuck.ca");
   var body=lines.join("\n");
-  var mailto="mailto:dmekilok@mac.com?subject="+encodeURIComponent("ChooseCanuck submit: "+name)+"&body="+encodeURIComponent(body);
+  var mailto="mailto:listings@mekilok.com?subject="+encodeURIComponent("ChooseCanuck submit: "+name)+"&body="+encodeURIComponent(body);
   document.getElementById("submitForm").style.display="none";
   document.getElementById("submitSuccess").style.display="block";
   renderSubmissions();
@@ -1043,7 +1043,7 @@ function initApp(){
   openSharedListIfPresent();
 }
 
-fetch("products.json?v=46").then(function(r){return r.json()}).then(function(d){
+fetch("products.json?v=47").then(function(r){return r.json()}).then(function(d){
   products=d.filter(function(p){
     return p.origin==="Canada" && p.website && String(p.website).trim();
   }).map(normalizeProductRegion);
