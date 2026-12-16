@@ -45,8 +45,8 @@ var hourKey="2026-8-8-12";
 var newest=products.slice().sort(function(a,b){return (b.id||0)-(a.id||0);}).slice(0,3);
 
 check("catalog has unique ids and expected count", function(){
-  assert.strictEqual(products.length, 9762);
-  assert.strictEqual(new Set(products.map(function(p){return p.id;})).size, 9762);
+  assert.strictEqual(products.length, 9761);
+  assert.strictEqual(new Set(products.map(function(p){return p.id;})).size, 9761);
 });
 
 check("Yumi Organics id 967 is removed", function(){
