@@ -324,6 +324,52 @@ check("recentKindBadge markup", function(){
   assert.ok(context.recentKindBadge("fresh").indexOf("home-card-fresh")!==-1);
 });
 
+check("reviewed aliases agree on product identity and preserve conflicting scores", function(){
+  const aliases=[[453,139],[464,141],[466,142],[467,143],[468,144],[469,145],[470,146]];
+  const byId=new Map(products.map(p=>[p.id,p]));
+  context.rows=products; vm.runInContext("products=visibleProducts(rows)", context);
+  assert.equal(context.visibleProducts(products).length,products.length-aliases.length);
+  for(const [old,id] of aliases){
+    for(const key of ["name","category","region","origin","website","score","tags","alts"])
+      assert.deepStrictEqual(byId.get(old)[key],byId.get(id)[key]);
+    assert.deepStrictEqual(Array.from(context.productsByIds([old,id])),[byId.get(id)]);
+  }
+  assert.equal(context.productsByIds([601,701]).length,2);
+});
+
+check("legacy saves, shared imports and repeated toggles sync accessible names", function(){
+  let saved='[453,139]';
+  const btn={classList:{toggle(){}},getAttribute:()=> "139",setAttribute(k,v){this[k]=v;}};
+  const main={};
+  context.localStorage={getItem:()=>saved,setItem:(k,v)=>{saved=v;}};
+  context.document={querySelectorAll:()=>[btn],getElementById:id=>
+    id==="spotlightMain"?main:id.startsWith("spotlight")||id==="productSpotlight"?{}:null};
+  const item=products.find(p=>p.id===139);
+  context.spotlightItems=[item];
+  function verify(on){
+    const label=on?"Remove from saved":"Save for later";
+    assert.equal(btn["aria-label"],label);
+    assert.equal(btn.title,label);
+    assert.equal(btn["aria-pressed"],String(on));
+    assert.equal(btn.textContent,on?"♥":"♡");
+    context.renderSpotlightSlide();
+    for(const html of [main.innerHTML,context.renderCard(item)]){
+      assert.ok(html.includes("aria-label='"+label+"'"));
+      assert.ok(html.includes("aria-pressed='"+on+"'"));
+    }
+  }
+  assert.deepStrictEqual(Array.from(context.loadSavedIds()),[139]);
+  context.toggleSave(453);
+  verify(false);
+  context.saveSharedListToMine([453,139]);
+  assert.equal(saved,"[139]");
+  verify(true);
+  context.toggleSave(139);
+  verify(false);
+  context.toggleSave(139);
+  verify(true);
+});
+
 if(failures){
   console.log("\n"+failures+" failed");
   process.exit(1);

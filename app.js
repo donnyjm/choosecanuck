@@ -84,11 +84,32 @@ function listCanonicalRegions(){
 
 const SAVED_KEY = "cc_saved";
 
+// Reviewed bakery duplicates only. Keep source records and legacy links intact.
+const bakeryAliases = new Map([[453,139],[464,141],[466,142],[467,143],
+  [468,144],[469,145],[470,146]]);
+function canonicalId(id){
+  return bakeryAliases.get(Number(id)) || Number(id);
+}
+function uniqueIds(ids){
+  return Array.from(new Set(ids.map(canonicalId).filter(Number.isFinite)));
+}
+function visibleProducts(rows){
+  return rows.filter(function(p){return !bakeryAliases.has(p.id);});
+}
+
+function updateSaveButton(btn,on){
+  btn.classList.toggle("saved", on);
+  btn.setAttribute("aria-pressed", String(on));
+  btn.title=on?"Remove from saved":"Save for later";
+  btn.setAttribute("aria-label", btn.title);
+  btn.textContent=on?"♥":"♡";
+}
+
 function loadSavedIds(){
   try{
     var raw=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");
     if(!Array.isArray(raw)) return [];
-    return raw.map(function(x){return Number(x)}).filter(function(x){return !isNaN(x)});
+    return uniqueIds(raw);
   }catch(e){return [];}
 }
 
@@ -98,12 +119,12 @@ function saveSavedIds(ids){
 }
 
 function isSaved(id){
-  return loadSavedIds().indexOf(Number(id))!==-1;
+  return loadSavedIds().indexOf(canonicalId(id))!==-1;
 }
 
 function toggleSave(id, ev){
   if(ev){ev.stopPropagation(); ev.preventDefault();}
-  id=Number(id);
+  id=canonicalId(id);
   var ids=loadSavedIds();
   var i=ids.indexOf(id);
   if(i===-1) ids.push(id); else ids.splice(i,1);
@@ -111,10 +132,7 @@ function toggleSave(id, ev){
   // refresh any visible save buttons for this id
   document.querySelectorAll('.save-btn[data-id="'+id+'"]').forEach(function(btn){
     var on=ids.indexOf(id)!==-1;
-    btn.classList.toggle('saved', on);
-    btn.setAttribute('aria-pressed', on?'true':'false');
-    btn.title=on?'Remove from saved':'Save for later';
-    btn.textContent=on?'♥':'♡';
+    updateSaveButton(btn,on);
   });
   var savedSection=document.getElementById('saved-section');
   if(savedSection && savedSection.classList.contains('active')) renderSaved();
@@ -132,7 +150,7 @@ function updateSavedNav(){
 function productsByIds(ids){
   var byId={};
   products.forEach(function(p){byId[p.id]=p;});
-  return ids.map(function(id){return byId[Number(id)];}).filter(Boolean);
+  return uniqueIds(ids).map(function(id){return byId[id];}).filter(Boolean);
 }
 
 function buildShareListUrl(ids, title){
@@ -217,7 +235,7 @@ function saveSharedListToMine(ids){
   var seen={};
   mine.forEach(function(id){ seen[id]=1; });
   (ids||[]).forEach(function(id){
-    id=Number(id);
+    id=canonicalId(id);
     if(!seen[id]){ mine.push(id); seen[id]=1; }
   });
   saveSavedIds(mine);
@@ -225,10 +243,7 @@ function saveSharedListToMine(ids){
   document.querySelectorAll(".save-btn").forEach(function(btn){
     var id=Number(btn.getAttribute("data-id"));
     var on=mine.indexOf(id)!==-1;
-    btn.classList.toggle("saved", on);
-    btn.setAttribute("aria-pressed", on?"true":"false");
-    btn.title=on?"Remove from saved":"Save for later";
-    btn.textContent=on?"♥":"♡";
+    updateSaveButton(btn,on);
   });
   updateSavedNav();
   var status=document.getElementById("sharedListStatus");
@@ -703,7 +718,7 @@ function renderSpotlightSlide(){
   if(p.website){
     h+="<a class='buy-btn brand' href='"+esc(p.website)+"' target='_blank' rel='noopener' data-goatcounter-click='visit-website' data-goatcounter-title='"+escAttr(p.name)+"' onclick='trackVisitClick("+p.id+", event)'>Visit website</a>";
   }
-  h+="<button type='button' class='save-btn"+(on?" saved":"")+"' data-id='"+p.id+"' aria-label='Save' onclick='toggleSave("+p.id+", event)'>"+(on?"♥":"♡")+"</button>";
+  h+="<button type='button' class='save-btn"+(on?" saved":"")+"' data-id='"+p.id+"' aria-label='"+(on?"Remove from saved":"Save for later")+"' aria-pressed='"+(on?"true":"false")+"' title='"+(on?"Remove from saved":"Save for later")+"' onclick='toggleSave("+p.id+", event)'>"+(on?"♥":"♡")+"</button>";
   h+="<button type='button' class='report-link' onclick='openReport("+p.id+", event)'>Report</button>";
   h+="</div>";
   main.innerHTML=h;
@@ -1044,7 +1059,7 @@ function initApp(){
 }
 
 fetch("products.json?v=47").then(function(r){return r.json()}).then(function(d){
-  products=d.filter(function(p){
+  products=visibleProducts(d).filter(function(p){
     return p.origin==="Canada" && p.website && String(p.website).trim();
   }).map(normalizeProductRegion);
   initApp();
